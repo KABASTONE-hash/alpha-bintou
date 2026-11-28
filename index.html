@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#3F5F97">
 <meta property="og:title" content="Alpha & Bintou · Votre invitation 💌">
 <meta property="og:description" content="8, 9 & 10 janvier 2027 · Conakry. Touchez pour ouvrir votre invitation.">
-<meta property="og:image" content="https://kabastone-hash.github.io/alpha-bintou/apercu.jpg">
+<meta property="og:image" content="https://alphaetbintou.com/photo1.jpg">
+<meta property="og:url" content="https://alphaetbintou.com/">
+<link rel="canonical" href="https://alphaetbintou.com/">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -566,14 +568,16 @@ const CONFIG = {
 /* ---------- Invité personnalisé : ...?n=Fatou%20Camara&p=2 ---------- */
 const params = new URLSearchParams(location.search);
 const nomInvite = (params.get("n") || "").trim().slice(0, 60);
-const places = Math.min(Math.max(parseInt(params.get("p") || "1", 10) || 1, 1), 10);
+const lienPerso = params.has("p");
+const places = lienPerso ? Math.min(Math.max(parseInt(params.get("p"), 10) || 1, 1), 10) : 6;
 document.getElementById("invite-nom").textContent = nomInvite || "Cher invité";
-document.getElementById("invite-places").textContent =
-  `Nous avons réservé (${places}) place${places > 1 ? "s" : ""} pour vous`;
+document.getElementById("invite-places").textContent = lienPerso
+  ? `Nous avons réservé (${places}) place${places > 1 ? "s" : ""} pour vous`
+  : "Vous êtes invité(e) à célébrer avec nous";
 if (nomInvite) document.getElementById("nom").value = nomInvite;
 const selInv = document.getElementById("invites");
 for (let i = 1; i <= places; i++) selInv.add(new Option(String(i), String(i)));
-selInv.value = String(places);
+selInv.value = lienPerso ? String(places) : "1";
 document.getElementById("date-limite").textContent = CONFIG.dateLimite;
 
 /* ---------- Ouverture de l'enveloppe ---------- */
@@ -655,7 +659,7 @@ form.addEventListener("submit", async e => {
     evenement: oui ? (moments.join(", ") || "-") : "-",
     invites: oui ? d.get("invites") : "0",
     message: (d.get("message") || "").trim(),
-    places: String(places),
+    places: lienPerso ? String(places) : "",
     invite: nomInvite
   });
 
@@ -672,7 +676,7 @@ form.addEventListener("submit", async e => {
     retour.textContent = oui ? "Merci ! Votre présence est bien enregistrée. Nous avons hâte de vous voir 🤍"
                              : "Merci pour votre réponse, elle est bien enregistrée 🤍";
     retour.classList.add("ok");
-    form.reset(); if (nomInvite) document.getElementById("nom").value = nomInvite; selInv.value = String(places);
+    form.reset(); if (nomInvite) document.getElementById("nom").value = nomInvite; selInv.value = lienPerso ? String(places) : "1";
     document.getElementById("bloc-oui").style.display = "block";
   } catch (err) {
     console.error(err);
