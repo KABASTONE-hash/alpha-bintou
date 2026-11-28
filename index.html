@@ -485,35 +485,6 @@
       </div>
     </section>
 
-    <!-- Dress code -->
-    <section>
-      <div class="dress">
-        <div class="note vole gauche">TENUE DE SOIRÉE&nbsp;:<br><em>[tenue à confirmer par les mariés]</em></div>
-        <div class="feuille-dessin vole droite">
-          <svg viewBox="0 0 190 240" width="190" height="240" aria-hidden="true" fill="none" stroke="#5A5550" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="62" cy="72" r="9"/><path d="M56 82 L48 92 L44 160 L54 222 M68 82 L76 92 L80 160 L70 222 M48 92 L76 92 M62 92 L62 150 M44 100 L34 150 M80 100 L90 150 M54 222 L62 160 L70 222"/>
-            <circle cx="128" cy="70" r="8.5"/><path d="M121 62 Q128 54 135 62 M120 80 L114 92 Q120 100 128 98 Q136 100 142 92 L136 80 M114 92 L104 226 L152 226 L142 92 M120 98 L112 140 M136 98 L144 140 M118 120 Q128 130 138 120"/>
-            <path d="M150 170 C160 160 168 150 168 136 M168 136 c-4 -6 -12 -4 -12 2 c0 6 8 8 12 4" stroke="#A9854F"/>
-          </svg>
-        </div>
-        <svg class="bq" viewBox="0 0 120 260" aria-hidden="true" style="right:-22px;top:120px;width:100px;height:216px;transform:rotate(8deg)"><use href="#bouquet"/></svg>
-        <div class="badge vole">
-          <svg viewBox="0 0 184 96" aria-hidden="true"><path d="M20 2 H164 Q164 18 182 18 V78 Q164 78 164 94 H20 Q20 78 2 78 V18 Q20 18 20 2Z" fill="#2C3653" stroke="#FFFFFF" stroke-width="2"/><path d="M24 8 H160 Q161 22 176 23 V73 Q161 74 160 88 H24 Q23 74 8 73 V23 Q23 22 24 8Z" fill="none" stroke="#8A95B3" stroke-width=".8"/></svg>
-          <span>Dress<br>code</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Cadeaux -->
-    <section class="cadeaux">
-      <div class="cad-carte vole droite">
-        <span class="cire">A&amp;B</span>
-        <svg class="bq" viewBox="0 0 120 260" aria-hidden="true" style="right:-30px;top:-120px;width:94px;height:204px;transform:scaleX(-1) rotate(-10deg)"><use href="#bouquet"/></svg>
-        Votre présence est le plus beau des cadeaux. Si vous souhaitez nous gâter, nous recevrons votre attention avec beaucoup d'affection.
-      </div>
-      <div class="rond vole"><span>Cadeaux</span></div>
-    </section>
-
     <!-- Compte à rebours -->
     <section>
       <p class="faltan script vole">Plus que</p>
@@ -578,8 +549,7 @@ const CONFIG = {
   couple: "Alpha & Bintou",
   dateCible: "2027-01-08T10:00:00Z",          // mariage religieux, heure de Conakry (GMT)
   dateLimite: "20 décembre 2026",              // date limite de réponse
-  whatsapp: "224628765751",                    // numéro qui reçoit les confirmations
-  urlFormulaire: "",                           // URL Google Apps Script (Google Sheet). Vide = WhatsApp seulement
+  urlFormulaire: "https://script.google.com/macros/s/AKfycbys-JA6UuMzmzIIujU3HdxJ1XGB_9F8lMCRMQ-oI48llZ_tt8wTk-zOhJ2iLD_q_NQtsA/exec",   // Google Sheet « Confirmations Alpha & Bintou »
   musique: "",                                 // ex. "chanson.mp3" déposé sur GitHub. Vide = lecteur masqué
   evenements: [
     { id: "religieux", jour: "Vendredi 8 janvier", titre: "Mariage religieux", lieu: "Enco 5, derrière Car Plaque", heure: "10 h",
@@ -666,7 +636,7 @@ function compte(){
 }
 compte(); setInterval(compte, 30000);
 
-/* ---------- Formulaire : Google Sheet + WhatsApp ---------- */
+/* ---------- Formulaire : envoi vers le Google Sheet ---------- */
 const form = document.getElementById("formulaire"), retour = document.getElementById("retour");
 const presence = document.getElementById("presence");
 presence.onchange = () => document.getElementById("bloc-oui").style.display = presence.value === "Non" ? "none" : "block";
@@ -684,28 +654,31 @@ form.addEventListener("submit", async e => {
     nom, telephone: "", presence: d.get("presence"),
     evenement: oui ? (moments.join(", ") || "-") : "-",
     invites: oui ? d.get("invites") : "0",
-    message: (d.get("message") || "").trim()
+    message: (d.get("message") || "").trim(),
+    places: String(places),
+    invite: nomInvite
   });
 
   const bouton = document.getElementById("bouton");
   bouton.disabled = true; bouton.textContent = "Envoi…";
-  let enregistre = false;
-  if (CONFIG.urlFormulaire) {
-    try { await fetch(CONFIG.urlFormulaire, { method: "POST", mode: "no-cors", body: donnees }); enregistre = true; } catch (err) { console.error(err); }
+  if (!CONFIG.urlFormulaire) {
+    retour.textContent = "Le formulaire n'est pas encore connecté. Merci de réessayer un peu plus tard.";
+    retour.classList.add("erreur");
+    bouton.disabled = false; bouton.textContent = "Confirmer";
+    return;
   }
-  const lignes = [`💌 *Confirmation — mariage ${CONFIG.couple}*`, "", `👤 ${nom}`];
-  if (oui) lignes.push(`✅ Présent(e) · ${donnees.get("invites")} personne(s)`, `🗓️ ${donnees.get("evenement")}`);
-  else lignes.push("❌ Ne pourra pas venir");
-  if (donnees.get("message")) lignes.push("", `💬 « ${donnees.get("message")} »`);
-  const lienWA = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lignes.join("\n"))}`;
-
-  retour.textContent = (oui ? "Merci ! Nous avons hâte de vous voir 🤍 " : "Merci pour votre réponse 🤍 ");
-  const a = document.createElement("a");
-  a.href = lienWA; a.target = "_blank"; a.rel = "noopener";
-  a.textContent = enregistre ? "Prévenir aussi les mariés sur WhatsApp" : "Envoyer ma réponse sur WhatsApp";
-  retour.append(document.createElement("br"), a);
-  retour.classList.add("ok");
-  if (!enregistre) { try { window.open(lienWA, "_blank"); } catch (_) {} }
+  try {
+    await fetch(CONFIG.urlFormulaire, { method: "POST", mode: "no-cors", body: donnees });
+    retour.textContent = oui ? "Merci ! Votre présence est bien enregistrée. Nous avons hâte de vous voir 🤍"
+                             : "Merci pour votre réponse, elle est bien enregistrée 🤍";
+    retour.classList.add("ok");
+    form.reset(); if (nomInvite) document.getElementById("nom").value = nomInvite; selInv.value = String(places);
+    document.getElementById("bloc-oui").style.display = "block";
+  } catch (err) {
+    console.error(err);
+    retour.textContent = "L'envoi n'a pas fonctionné. Vérifiez votre connexion internet et réessayez.";
+    retour.classList.add("erreur");
+  }
   bouton.disabled = false; bouton.textContent = "Confirmer";
 });
 
@@ -721,9 +694,9 @@ const zoneBulles = document.getElementById("bulles");
 const COULEURS = ["#A9854F", "#3F5F97", "#C98A9B", "#26314F"];
 let dernier = 0, derniereY = window.scrollY;
 function bulle(){
-  if (zoneBulles.childElementCount > 18) return;
+  if (zoneBulles.childElementCount > 120) return;
   const b = document.createElement("div");
-  const t = 30 + Math.random() * 34;
+  const t = 22 + Math.random() * 40;
   b.className = "bulle";
   b.style.width = b.style.height = t + "px";
   b.style.left = (Math.random() * 92) + "%";
@@ -737,11 +710,13 @@ function bulle(){
 window.addEventListener("scroll", () => {
   if (body.classList.contains("ferme")) return;
   const maintenant = Date.now(), y = window.scrollY;
-  if (maintenant - dernier > 260 && Math.abs(y - derniereY) > 40) {
+  if (maintenant - dernier > 70 && Math.abs(y - derniereY) > 8) {
     dernier = maintenant; derniereY = y;
-    bulle(); if (Math.random() < .5) setTimeout(bulle, 140);
+    bulle(); setTimeout(bulle, 60); setTimeout(bulle, 120); if (Math.random() < .7) setTimeout(bulle, 180);
   }
 }, { passive: true });
+// quelques cœurs flottent aussi quand on ne fait pas défiler
+setInterval(() => { if (body.classList.contains("ferme") || document.hidden) return; bulle(); setTimeout(bulle, 180); if (Math.random() < .6) setTimeout(bulle, 320); }, 420);
 /* ---------- Photos : remplace l'illustration dès que photoN.jpg existe ---------- */
 document.querySelectorAll(".ph").forEach(p => {
   const img = p.querySelector("img");
